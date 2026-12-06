@@ -2,8 +2,18 @@
     const USER_KEY = 'the_arich_user_session';
     const DB_KEY = 'the_arich_submissions_db';
     const ACCOUNTS_KEY = 'the_arich_registered_students';
-    const TEACHER_PIN = '010822';
-    const ANSWER_KEY_PIN = '090305';
+    const TEACHER_PIN_HASH = 'b75fd705';
+    const ANSWER_KEY_PIN_HASH = 'e3d48ce3';
+
+    function hashAccessPin(pin) {
+      let h = 0x811c9dc5;
+      const s = 'arich-study-v1:' + String(pin || '').trim();
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).padStart(8, '0');
+    }
 
     function escapeHtml(value) {
       return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
@@ -1526,7 +1536,7 @@
     function handleAnswerKeyPinVerify(e) {
       e.preventDefault();
       const entered = document.getElementById('input-answer-key-pin').value.trim();
-      if (entered === ANSWER_KEY_PIN) {
+      if (hashAccessPin(entered) === ANSWER_KEY_PIN_HASH) {
         isAnswerKeyUnlocked = true;
         isSolutionVisible = true;
         closeAnswerKeyPinModal();
@@ -1807,7 +1817,8 @@ function closeTeacherPinModal() {
     function handlePinVerify(e) {
       e.preventDefault();
       const pin = document.getElementById('input-teacher-pin').value.trim();
-      if (pin === TEACHER_PIN || pin === ANSWER_KEY_PIN) {
+      const pinHash = hashAccessPin(pin);
+      if (pinHash === TEACHER_PIN_HASH || pinHash === ANSWER_KEY_PIN_HASH) {
         isTeacherUnlocked = true;
         window.isTeacherUnlocked = true;
         closeTeacherPinModal();
