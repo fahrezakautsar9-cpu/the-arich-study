@@ -1,0 +1,7 @@
+
+.ux-skip{position:fixed;top:-90px;left:12px;z-index:1000;background:#3730a3;color:white;padding:12px 20px;border-radius:8px}.ux-skip:focus{top:12px}
+:where(a,button,input,select,textarea,summary,[tabindex="0"]):focus-visible{outline:3px solid #818cf8!important;outline-offset:3px}
+#sidebar-drawer .sb-nav-item{min-height:44px;line-height:1.5}#sidebar-drawer nav{scrollbar-width:thin}#app-main main{scroll-margin-top:80px}
+@media(max-width:640px){#app-main>header{flex-wrap:wrap;gap:8px;height:auto;padding-block:10px}#app-main>header button{min-height:40px}#app-main input,#app-main select,#app-main textarea{font-size:16px!important}#app-main main{padding:16px 12px}#app-main .grid>*{min-width:0}.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media print{.ux-skip{display:none}}

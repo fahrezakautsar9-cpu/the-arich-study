@@ -1,0 +1,2 @@
+
+(()=>{const main=document.querySelector('#app-main main');if(!main)return;main.id='study-main';main.tabIndex=-1;const skip=document.createElement('a');skip.className='ux-skip';skip.href='#study-main';skip.textContent='Langsung ke ruang belajar';document.body.prepend(skip);const backdrop=document.getElementById('mobile-sidebar-backdrop');document.addEventListener('keydown',e=>{if(e.key==='Escape'&&backdrop&&!backdrop.classList.contains('hidden')){window.toggleMobileSidebar?.();}});})();

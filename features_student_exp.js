@@ -5,7 +5,7 @@
  * 
  * Features Implemented:
  * 1. Subtopic Completion Checklist & Real-Time Progress Tracker
- *    - Interactive "Tandai Paham / Selesai Dibaca" checklist per subtopic
+ *    - Interactive "Tandai Selesai Dibaca" checklist per subtopic
  *    - Gentle audio chime SFX via Web Audio API
  *    - Visual state (emerald border, badge "Sudah Dipelajari", active state)
  *    - Persisted in localStorage ('the_arich_subtopic_progress')
@@ -157,7 +157,7 @@
   function getChapterProgress(chapterId, totalSubtopics) {
     const map = getSubtopicProgressMap();
     const completedList = Array.isArray(map[chapterId]) ? map[chapterId] : [];
-    const validCount = completedList.filter(idx => idx >= 0 && idx < totalSubtopics).length;
+    const validCount = new Set(completedList.filter(idx => Number.isInteger(idx) && idx >= 0 && idx < totalSubtopics)).size;
     const percentage = totalSubtopics > 0 ? Math.round((validCount / totalSubtopics) * 100) : 0;
     return {
       completedList,
@@ -284,8 +284,8 @@
 
       if (btn) {
         btn.className = 'subtopic-toggle-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition bg-dark-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 hover:border-slate-600 shadow-sm';
-        btn.innerHTML = `<i data-lucide="circle" class="w-4 h-4 text-slate-400"></i><span>Tandai Paham / Selesai Dibaca</span>`;
-        btn.setAttribute('title', 'Tandai bahwa kamu sudah memahami subtopik ini');
+        btn.innerHTML = `<i data-lucide="circle" class="w-4 h-4 text-slate-400"></i><span>Tandai Selesai Dibaca</span>`;
+        btn.setAttribute('title', 'Tandai bahwa kamu sudah membaca subtopik ini');
       }
 
       if (badgeContainer) {
@@ -328,7 +328,7 @@
             </span>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-bold text-white uppercase tracking-wider">Progres Belajar Bab Ini</span>
+                <span class="text-xs font-bold text-white uppercase tracking-wider">Progres Membaca Bab Ini</span>
                 ${isAllDone ? `
                   <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center gap-1 shadow-sm animate-pulse">
                     <i data-lucide="sparkles" class="w-3 h-3"></i> Tuntas Dipelajari!
@@ -336,7 +336,7 @@
                 ` : ''}
               </div>
               <p class="text-[11px] text-slate-300 mt-0.5" id="ch-progress-desc">
-                ${isAllDone ? 'Hebat! Kamu telah menyelesaikan seluruh subtopik di bab ini.' : `Telah mempelajari <strong class="text-white">${progress.completedCount}</strong> dari <strong class="text-white">${progress.totalCount}</strong> subtopik.`}
+                ${isAllDone ? 'Hebat! Kamu telah menyelesaikan seluruh subtopik di bab ini.' : `Telah membaca <strong class="text-white">${progress.completedCount}</strong> dari <strong class="text-white">${progress.totalCount}</strong> subtopik.`}
               </p>
             </div>
           </div>
@@ -426,7 +426,7 @@
       footer.innerHTML = `
         <div class="flex items-center gap-2 text-xs text-slate-400">
           <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span>Tandai checklist ini jika kamu sudah memahami materi & contoh soal di atas.</span>
+          <span>Tandai jika sudah membaca. Gunakan latihan untuk memeriksa pemahamanmu.</span>
         </div>
         <button type="button" onclick="window.TheArichStudentExp.toggleSubtopic('${chapter.id}', ${idx})"
                 class="subtopic-toggle-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition">
@@ -498,7 +498,7 @@
                 : 'bg-dark-900 text-slate-400 border border-slate-800'
             }">
               <i data-lucide="${isAllDone ? 'check-circle' : isStarted ? 'book-open' : 'circle-dashed'}" class="w-3 h-3 ${isAllDone ? 'text-emerald-400' : isStarted ? 'text-indigo-400' : 'text-slate-500'}"></i>
-              <span>${isAllDone ? '100% Paham' : `${progress.completedCount}/${progress.totalCount} Subtopik`}</span>
+              <span>${isAllDone ? 'Selesai dibaca' : `${progress.completedCount}/${progress.totalCount} Subtopik`}</span>
             </span>
             <span class="text-slate-400 font-mono text-[10px]">${progress.percentage}%</span>
           </div>
@@ -610,7 +610,7 @@
 
     const chData = findChapterDataById(stored.chapterId);
     const title = chData ? chData.title : stored.title;
-    const totalSub = chData && chData.subtopics ? chData.subtopics.length : (stored.subtopicsCount || 3);
+    const totalSub = chData && chData.subtopics ? chData.subtopics.length : Math.max(0, Math.min(100, Number(stored.subtopicsCount) || 3));
     const progress = getChapterProgress(stored.chapterId, totalSub);
     const subject = stored.subject || 'Matematika';
     const isPhysics = subject === 'Fisika';
@@ -633,12 +633,12 @@
                   <i data-lucide="clock" class="w-3 h-3 text-amber-400"></i> ${timeAgo}
                 </span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-dark-900 border border-slate-800 text-slate-300">
-                  ${subject} • Kelas ${stored.grade}
+                  ${window.escapeHtml(subject)} • Kelas ${window.escapeHtml(stored.grade)}
                 </span>
               </div>
 
               <h4 class="text-sm sm:text-base font-extrabold text-white leading-snug">
-                📚 ${title}
+                📚 ${window.escapeHtml(title)}
               </h4>
 
               <div class="flex items-center gap-3 text-xs text-slate-400">
@@ -664,7 +664,8 @@
     `;
 
     // Anchor: insert right above the chapters overview section
-    const overviewSection = dashView.querySelector('#dash-chapters-overview')?.parentNode;
+    let overviewSection = dashView.querySelector('#dash-chapters-overview')?.parentNode;
+    while (overviewSection && overviewSection.parentNode !== dashView) overviewSection = overviewSection.parentNode;
     if (overviewSection) {
       if (existingWidget) {
         existingWidget.outerHTML = widgetHTML;
@@ -762,7 +763,7 @@
                       rows="5"
                       oninput="window.TheArichStudentExp.onScratchpadInput('${chapter.id}')"
                       placeholder="Tuliskan poin penting, langkah penyelesaian, rumus kunci, atau catatan belajar untuk bab ${chapter.title}... Catatan tersimpan otomatis di perangkatmu."
-                      class="w-full p-3.5 rounded-xl bg-dark-900/95 border border-slate-700/80 text-slate-100 text-xs sm:text-sm font-sans placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 leading-relaxed shadow-inner resize-y min-h-[120px]">${savedNotes}</textarea>
+                      class="w-full p-3.5 rounded-xl bg-dark-900/95 border border-slate-700/80 text-slate-100 text-xs sm:text-sm font-sans placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 leading-relaxed shadow-inner resize-y min-h-[120px]">${window.escapeHtml(savedNotes)}</textarea>
           </div>
 
           <!-- Footer Actions & Word Count -->

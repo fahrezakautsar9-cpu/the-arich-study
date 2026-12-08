@@ -20,7 +20,7 @@
  * 
  * 3. "Misi Harian Tantangan Retensi" Dashboard Card:
  *    - Prominent hero mission card on view-dashboard.
- *    - Canonical badge: "🔥 MISI HARIAN SPATIAL REPETITION"
+ *    - Canonical badge: "🔥 LATIHAN ULANG BERJEDA"
  *    - Canonical prompt: "Pertajam Ingatan: Bab [Nama Bab] ([Mata Pelajaran])"
  *    - Canonical reason: "Berdasarkan evaluasi belajarmu, materi ini perlu disegarkan agar melekat kuat di memori jangka panjang."
  *    - Canonical CTA button: "⚡ Mulai Misi 3 Soal Kilat (+50 XP)" (#btn-start-daily-mission).
@@ -891,7 +891,7 @@
                   🎉 Target Retensi Harian Berhasil Dicapai!
                 </h3>
                 <p class="text-xs text-slate-300 leading-relaxed max-w-xl">
-                  Hebat! Daya ingatmu pada <strong>Bab ${evaluation.cleanName} (${evaluation.subject})</strong> telah disegarkan. Kembali besok untuk misi spaced-repetition selanjutnya agar pemahamanmu melekat permanen!
+                  Hebat! Daya ingatmu pada <strong>Bab ${evaluation.cleanName} (${evaluation.subject})</strong> telah disegarkan. Kembali besok untuk misi spaced-repetition selanjutnya untuk melatih ingatan kembali!
                 </p>
               </div>
             </div>
@@ -927,7 +927,7 @@
                 <!-- Badges Row -->
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-orange-500/25 to-red-500/25 text-orange-300 border border-orange-500/40 shadow-xs flex items-center gap-1.5">
-                    <span class="animate-pulse">🔥</span> MISI HARIAN SPATIAL REPETITION
+                    <span class="animate-pulse">🔥</span> LATIHAN ULANG BERJEDA
                   </span>
                   <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass}">
                     ${statusBadgeText}
@@ -947,7 +947,7 @@
 
                 <!-- Reason (Canonical) -->
                 <p class="text-xs text-slate-300 leading-relaxed max-w-2xl">
-                  ${evaluation.reason}
+                  ${evaluation.triggerType === 'default_starter' ? 'Belum ada hasil latihan untuk menentukan bagian yang perlu diulang. Bab pertama ini bisa dipakai sebagai latihan awal.' : evaluation.reason}
                 </p>
 
                 <!-- Micro Meta Info -->

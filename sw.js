@@ -3,7 +3,7 @@
  * High-performance offline caching for core app shell, local curricula, and CDN dependencies.
  */
 
-const CACHE_NAME = 'the-arich-study-v1.8.8';
+const CACHE_NAME = 'the-arich-study-v2.0.1';
 const CDN_CACHE_NAME = 'the-arich-study-cdn-v2';
 
 // Static Shell & Curricula to pre-cache immediately
@@ -12,12 +12,18 @@ const PRECACHE_ASSETS = [
   './index.html',
   './manifest.json',
   './app.css',
-  './app.js',
+  './ux.css',
+  './ux.js',
+  './study-studio.css?v=20261208r2',
+  './study-studio.js?v=20261208r2',
+  './study-dashboard.js?v=20261208r2',
+  './assets/studio/arich-flow.svg',
+  './app.js?v=20261208r2',
   './print.css',
   './theme.css?v=materi-coach-20261110-3',
-  './features_student_exp.js',
+  './features_student_exp.js?v=20261208r2',
   './features_assessment.js',
-  './features_adaptive_learning.js',
+  './features_adaptive_learning.js?v=20261208r2',
   './features_advanced_labs.js',
   './features_exam_scratchpad.js',
   './features_ui_pwa.js',

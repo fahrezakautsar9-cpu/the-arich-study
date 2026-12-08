@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Belajar Matematika dan Fisika SMP–SMA lewat materi, latihan, dan simulasi interaktif. Gratis, tanpa akun daring.">
+  <meta name="description" content="Ruang belajar mandiri untuk siswa SMP–SMA: pahami konsep, berlatih, dan susun kebiasaan belajar. Gratis, tanpa akun daring.">
   <!-- Progressive Web App (PWA) Manifest & Meta -->
   <meta name="theme-color" content="#070a12">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="theme.css?v=materi-coach-20261110-3">
   <link rel="stylesheet" href="print.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📐</text></svg>">
-  <title>The Arich Study — Platform Belajar Matematika & Fisika</title>
+  <title>The Arich Study — Ruang Belajar</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,6 +73,17 @@
   <script src="features_materi_coach.js?v=materi-coach-20261110-1"></script>
   <script src="data/utbk_penalaran_matematika.js?v=1793387777"></script>
   <script src="data/curriculum_all_grades.js?v=1793387777"></script>
+  <script>
+    // UTBK content belongs to the dedicated class-12 section, not school chapters.
+    Object.values(window.ALL_GRADES_DATA || {}).forEach(function (grade) {
+      if (Array.isArray(grade.chapters)) grade.chapters = grade.chapters.filter(function (chapter) {
+        return !/utbk|snbt/i.test(String(chapter.id || '') + ' ' + String(chapter.badge || ''));
+      });
+    });
+    if (window.ALL_GRADES_DATA && window.ALL_GRADES_DATA['11'] && window.ALL_GRADES_DATA['11'].questions === window.UTBK_SOAL_BANK) {
+      window.ALL_GRADES_DATA['11'].questions = [];
+    }
+  </script>
   <script src="data/soal_bank_per_bab.js?v=1793387777"></script>
   <script src="features_assessment.js?v=1793387777"></script>
   <script src="features_ui_pwa.js?v=1793387777"></script>
@@ -186,6 +197,8 @@
       background: #334155;
     }
   </style>
+<link rel="stylesheet" href="ux.css">
+<link rel="stylesheet" href="study-studio.css?v=20261208r2">
 </head>
 <body class="student-gate min-h-screen flex bg-dark-950 text-slate-200 antialiased pb-16 lg:pb-0">
 
@@ -202,7 +215,7 @@
         </div>
         <div>
           <span class="font-extrabold text-white text-sm tracking-tight">The Arich <span class="text-indigo-400">Study</span></span>
-          <span class="text-[10px] text-slate-400 block font-medium">Matematika & Fisika (SMP/SMA)</span>
+          <span class="text-[10px] text-slate-400 block font-medium">Ruang belajar mandiri</span>
         </div>
       </div>
 
@@ -244,13 +257,15 @@
         <span>Latihan Soal</span>
       </button>
 
+      <div data-utbk-only hidden><p class="study-eyebrow" style="padding:16px 12px 8px">Persiapan UTBK · Kelas 12</p>
       <button onclick="switchView('pm-catalog')" id="sb-nav-pm-exam" class="sb-nav-item w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-dark-850 flex items-center justify-between transition group" title="Buka Katalog Lengkap 5 Paket Penalaran Matematika (PM)">
         <div class="flex items-center gap-2.5">
           <i data-lucide="compass" class="w-4 h-4 text-indigo-400"></i>
-          <span>Penalaran Matematika</span>
+          <span>Persiapan UTBK</span>
         </div>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 group-hover:bg-indigo-500/30">5 Paket</span>
       </button>
+      </div>
 
       <details id="sb-more-tools" class="group pt-2">
         <summary class="list-none cursor-pointer w-full px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-dark-850 flex items-center justify-between transition">
@@ -607,11 +622,11 @@
           <div>
             <div class="flex items-center space-x-2 mb-2">
               <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-600/20 text-indigo-300 border border-indigo-500/30" id="exam-catalog-grade-badge">Kelas 11 SMA</span>
-              <span class="text-xs text-slate-400">• Standar UTBK & Kurikulum Merdeka</span>
+              <span class="text-xs text-slate-400">• Latihan sesuai bab pelajaran</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-bold text-white mb-1">Paket Latihan Soal Per Bab</h2>
             <p class="text-xs text-slate-400 leading-relaxed max-w-xl">
-              Pilih bab materi yang ingin kamu uji. Masing-masing bab terdiri dari 15 soal pilihan ganda lengkap dengan timer 30 menit, serta kunci jawaban & pembahasan ber-sandi.
+              Pilih bab yang ingin kamu latih. Jumlah soal dan durasi tercantum pada setiap paket. Gunakan hasil latihan dan pembahasan untuk menentukan bagian yang perlu dipelajari kembali.
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -624,16 +639,6 @@
             </span>
           </div>
         </div>
-
-        <!-- PM training is listed in one dedicated catalog to avoid duplicate package cards. -->
-        <button type="button" onclick="switchView('pm-catalog')" class="pm-catalog-shortcut clean-card rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left w-full">
-          <div>
-            <p class="text-[11px] uppercase tracking-[0.16em] font-semibold text-indigo-500">UTBK-SNBT · Penalaran Matematika</p>
-            <h3 class="mt-1 text-base font-semibold text-slate-900">Buka latihan Penalaran Matematika</h3>
-            <p class="mt-1 text-sm text-slate-600">5 paket orisinal, masing-masing 20 soal dengan waktu latihan 42 menit 30 detik.</p>
-          </div>
-          <span class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 shrink-0">Lihat katalog <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
-        </button>
 
         <div>
           <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Daftar Paket Latihan Materi</h3>
@@ -2234,7 +2239,7 @@
             </div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-white">Lembar Rumus Cepat Seluruh Jenjang</h2>
             <p class="text-xs sm:text-sm text-slate-300 mt-1">
-              Kompilasi rumus esensial matematika dari Kelas 7 SMP hingga Kelas 12 SMA dan persiapan UTBK SNBT.
+              Kumpulan ringkasan rumus untuk mendampingi materi kelas 7 SMP hingga kelas 12 SMA.
             </p>
           </div>
           <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-2 transition shrink-0">
@@ -3232,7 +3237,7 @@
 
   <!-- 5. JAVASCRIPT MASTER APPLICATION LOGIC                   -->
   <!-- ======================================================== -->
-    <script src="app.js"></script>
+    <script src="app.js?v=20261208r2"></script>
 
   <!-- ======================================================== -->
   <!-- MODAL: GLOBAL SEARCH (NATURAL & CLEAN UI)                -->
@@ -3515,8 +3520,11 @@
   </div>
 
   <!-- Student Experience & LMS Workflow Extension -->
-  <script src="features_student_exp.js"></script>
+  <script src="features_student_exp.js?v=20261208r2"></script>
   <!-- Adaptive Learning & Gamification Suite -->
-  <script src="features_adaptive_learning.js"></script>
+  <script src="features_adaptive_learning.js?v=20261208r2"></script>
+<script src="ux.js"></script>
+<script src="study-studio.js?v=20261208r2"></script>
+<script src="study-dashboard.js?v=20261208r2"></script>
 </body>
 </html>

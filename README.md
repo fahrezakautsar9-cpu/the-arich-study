@@ -1,5 +1,7 @@
 # The Arich Study
 
+Pembaruan UI dan alur belajar 7 Desember 2026: lihat [audit pembelajaran dan UX](LEARNING_UX_REVIEW.md). Tampilan mengambil arah glass Portipitch dengan palet Arich; hasil belajar belum diuji pada siswa.
+
 Web belajar Matematika dan Fisika dengan materi, latihan interaktif, catatan kesalahan, simulasi, dan cetak PDF. Proyek ini memakai HTML, CSS, dan JavaScript tanpa backend aplikasi.
 
 ## Operasional tanpa biaya aplikasi

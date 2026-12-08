@@ -22,6 +22,62 @@
     }
     window.escapeHtml = escapeHtml;
 
+    // Browser data and imported backups are untrusted input, including numeric fields.
+    function readSubmissions() {
+      try {
+        const rows = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        return Array.isArray(rows) ? rows.filter(row => row && typeof row === 'object' && typeof row.studentName === 'string').map(row => ({
+          ...row, correctCount: Math.max(0, Number(row.correctCount) || 0), totalQuestions: Math.max(0, Number(row.totalQuestions) || 0), score: Math.max(0, Math.min(100, Number(row.score) || 0))
+        })) : [];
+      } catch (_) { return []; }
+    }
+
+    function validateBackupEntries(backup) {
+      if (!backup || backup.format !== 'the-arich-local-backup-v1' || !backup.values || typeof backup.values !== 'object' || Array.isArray(backup.values)) throw new Error('Format cadangan tidak dikenal.');
+      const entries = Object.entries(backup.values);
+      if (!entries.length || entries.length > 200) throw new Error('Jumlah bagian cadangan tidak valid.');
+      let nodes = 0;
+      const inspect = (value, depth = 0) => {
+        if (++nodes > 100000 || depth > 16) throw new Error('Struktur cadangan terlalu besar atau bertingkat.');
+        if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) {
+          if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new Error('Kunci data tidak didukung.');
+          inspect(child, depth + 1);
+        }
+      };
+      for (const [key, raw] of entries) {
+        if (!isLearningBackupKey(key) || key.length > 240 || typeof raw !== 'string' || raw.length > 2 * 1024 * 1024) throw new Error('Ada bagian cadangan yang tidak didukung.');
+        if (/^(the_arich_student_notes_|arich_student_|arich_recall_)/.test(key)) continue; // Plain text, rendered through textarea values.
+        if (key === 'the_arich_user_xp') {
+          if (!/^\d{1,9}$/.test(raw)) throw new Error('Nilai XP tidak valid.');
+          continue;
+        }
+        if (key === 'the_arich_daily_streak' && /^\d{1,6}$/.test(raw)) continue; // Legacy local streak counter.
+        let value; try { value = JSON.parse(raw); } catch (_) { throw new Error('Data JSON tidak valid: ' + key); }
+        inspect(value);
+        if (key === USER_KEY || key === ACCOUNTS_KEY) {
+          const profiles = key === USER_KEY ? [value] : value;
+          if (!Array.isArray(profiles) || profiles.length > 500 || profiles.some(p => !p || typeof p.name !== 'string' || p.name.length > 64 || !/^(7|8|9|10|11|12)$/.test(String(p.grade)))) throw new Error('Profil dalam cadangan tidak valid.');
+        } else if (key === DB_KEY) {
+          if (!Array.isArray(value) || value.length > 10000 || value.some(row => !row || typeof row.studentName !== 'string' || ['score', 'correctCount', 'totalQuestions'].some(field => typeof row[field] !== 'number' || !Number.isFinite(row[field])) || row.score < 0 || row.score > 100 || row.correctCount < 0 || row.totalQuestions < 0 || row.correctCount > row.totalQuestions)) throw new Error('Format nilai latihan tidak valid.');
+        } else if (/^the_arich_error_(bank|queue)_/.test(key)) {
+          if (!Array.isArray(value)) throw new Error('Format catatan salah tidak valid.');
+        } else if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Format progres belajar tidak valid.');
+        if (key === 'the_arich_recent_reading' && (typeof value.chapterId !== 'string' || !/^(7|8|9|10|11|12)$/.test(String(value.grade)))) throw new Error('Riwayat bacaan tidak valid.');
+      }
+      return entries;
+    }
+
+    function restoreEntriesWithRollback(entries) {
+      const before = new Map(entries.map(([key]) => [key, localStorage.getItem(key)]));
+      try { entries.forEach(([key, value]) => localStorage.setItem(key, value)); }
+      catch (error) {
+        // Free the changed entries first, so old values have room to be restored.
+        entries.forEach(([key]) => localStorage.removeItem(key));
+        before.forEach((value, key) => { if (value !== null) localStorage.setItem(key, value); });
+        throw new Error('Cadangan belum dipulihkan. Penyimpanan mungkin penuh atau dibatasi; data sebelumnya dikembalikan.');
+      }
+    }
+
     function sanitizeRichHtml(value) {
       const allowedTags = new Set(['P', 'BR', 'STRONG', 'EM', 'B', 'I', 'U', 'SUP', 'SUB', 'SPAN', 'DIV', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'CODE', 'PRE']);
       const source = new DOMParser().parseFromString(String(value == null ? '' : value), 'text/html');
@@ -95,7 +151,7 @@
       let db = [];
       try {
         accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
-        db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        db = readSubmissions();
       } catch (error) {
         console.warn('[TheArichStudy] Profil tersimpan tidak dapat dibaca:', error);
       }
@@ -247,7 +303,7 @@
     }
 
     function promptChangeAccount() {
-      if (confirm('Ingin berganti akun / kelas? Riwayat latihanmu tetap tersimpan aman di perangkat ini.')) {
+      if (confirm('Ingin berganti akun / kelas? Riwayat latihanmu tetap tersimpan di browser perangkat ini.')) {
         localStorage.removeItem(USER_KEY);
         currentStudent = null;
         currentGradeData = null;
@@ -373,6 +429,7 @@
 
       lucide.createIcons();
       triggerLatex();
+      window.ArichStudio?.onView(viewName);
     }
 
     function toggleMobileSidebar() {
@@ -392,7 +449,7 @@
       const pillsEl = document.getElementById('dash-stats-pills');
       if (!descEl || !pillsEl) return;
 
-      const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+      const db = readSubmissions();
       const myName = currentStudent ? String(currentStudent.name || '').toLowerCase() : '';
       const list = db.filter(r => !myName || String(r.studentName || '').toLowerCase() === myName);
 
@@ -1196,6 +1253,7 @@
 
       switchView('materi-detail');
       updateReaderFontSizeButtons(curSize);
+      window.ArichStudio?.onChapter(ch, targetGrade);
       if (window.TheArichStudentExp) {
         try {
           window.TheArichStudentExp.saveRecentReading(ch, targetGrade);
@@ -1232,7 +1290,7 @@
       const totalQuestions = currentGradeData.chapters.reduce((sum, ch) => sum + (ch.questions ? ch.questions.length : 15), 0);
       if (statsEl) statsEl.textContent = `${totalChapters} Bab • ${totalQuestions} Soal`;
 
-      const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+      const db = readSubmissions();
       const myName = currentStudent ? String(currentStudent.name || '').toLowerCase() : '';
 
       const filterBar = getSubjectFilterBarHTML(currentGradeData.chapters);
@@ -1460,7 +1518,7 @@
         doubtLabel.textContent = "Tandai Ragu";
       }
 
-      // Options with Answer Key Highlighting (when unlocked by PIN 090305)
+      // Options with answer key highlighting after the existing teacher control is unlocked.
       const optContainer = document.getElementById('exam-options-body');
       optContainer.innerHTML = q.options.map((opt, oIdx) => {
         const isSelected = userAnswers[idx] === oIdx;
@@ -1479,7 +1537,7 @@
         }
 
         return `
-          <div onclick="selectExamOption(${idx}, ${oIdx})" class="${cls}">
+          <div role="button" tabindex="0" aria-pressed="${isSelected}" onclick="selectExamOption(${idx}, ${oIdx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectExamOption(${idx},${oIdx});document.querySelectorAll('#exam-options-body [role=button]')[${oIdx}]?.focus();}" class="${cls}">
             <div class="flex items-center space-x-2.5">
               <span class="w-6 h-6 rounded-lg text-xs flex items-center justify-center shrink-0 ${letterCls}">
                 ${String.fromCharCode(65 + oIdx)}
@@ -1672,7 +1730,7 @@
 
       // Save to local storage database
       try {
-        const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+        const db = readSubmissions();
         db.unshift(record);
         localStorage.setItem(DB_KEY, JSON.stringify(db));
       } catch (e) {}
@@ -1732,7 +1790,7 @@
       const score = Math.round((correct / activeQuestions.length) * 100);
 
       const msg = `Halo Pak Guru, saya *${name}* (${grade}) telah menyelesaikan Latihan Soal Bab *${chTitle}* di *The Arich Study* dengan skor: *${score}/100* (${correct} Benar dari ${activeQuestions.length} Soal).`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
 
     // ----------------------------------------------------
@@ -1740,7 +1798,7 @@
     // ----------------------------------------------------
     function renderHistoryTable() {
       const tbody = document.getElementById('history-tbody');
-      const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+      const db = readSubmissions();
       const myName = currentStudent ? currentStudent.name.toLowerCase() : '';
       const list = db.filter(r => !myName || r.studentName.toLowerCase() === myName);
 
@@ -1767,8 +1825,8 @@
             <div class="font-semibold text-white text-xs">${escapeHtml(item.displaySubject || item.chapterTitle || item.studentClass)}</div>
             <div class="text-[10px] text-slate-500">${escapeHtml(item.studentClass)}</div>
           </td>
-          <td class="py-2.5 px-3 text-center text-slate-300 font-bold">${item.correctCount} / ${item.totalQuestions}</td>
-          <td class="py-2.5 px-3 text-center font-bold text-emerald-400 font-mono">${item.score}</td>
+          <td class="py-2.5 px-3 text-center text-slate-300 font-bold">${escapeHtml(Number(item.correctCount) || 0)} / ${escapeHtml(Number(item.totalQuestions) || 0)}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-emerald-400 font-mono">${escapeHtml(Number(item.score) || 0)}</td>
           <td class="py-2.5 px-3 text-center">
             <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.passed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
               ${item.passed ? 'Tuntas' : 'Remedial'}
@@ -1885,7 +1943,7 @@ function closeTeacherPinModal() {
       let localAccounts = [];
       let localDb = [];
       try { localAccounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); } catch (_) {}
-      try { localDb = JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch (_) {}
+      try { localDb = readSubmissions(); } catch (_) {}
       const accounts = Array.isArray(localAccounts) ? localAccounts.filter(acc => acc && typeof acc === 'object' && typeof acc.name === 'string') : [];
       const submissions = Array.isArray(localDb) ? localDb.filter(row => row && typeof row === 'object') : [];
       const statusBadge = document.getElementById('teacher-local-status-badge');
@@ -2009,11 +2067,11 @@ function closeTeacherPinModal() {
     }
 
     function exportTeacherCSV() {
-      const submissions = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+      const submissions = readSubmissions();
       if (!Array.isArray(submissions) || submissions.length === 0) return alert('Belum ada data nilai latihan yang dapat diekspor.');
       const csvCell = value => {
         let cell = String(value == null ? '' : value);
-        if (/^[=+@-]/.test(cell)) cell = "'" + cell;
+        if (/^[\s\u0000-\u001f]*[=+@-]/.test(cell)) cell = "'" + cell;
         return '"' + cell.replace(/"/g, '""') + '"';
       };
       const rows = [['No', 'Waktu', 'Nama Panggilan', 'Kelas', 'Materi Bab', 'Benar', 'Total Soal', 'Nilai', 'Status']];
@@ -2040,7 +2098,7 @@ function closeTeacherPinModal() {
     }
 
     function isLearningBackupKey(key) {
-      return (key.startsWith('the_arich_') && !/theme|pwa|cache_ver|webhook/i.test(key)) || key.startsWith('arich_student_');
+      return typeof key === 'string' && (/^(the_arich_(user_session|submissions_db|registered_students|subtopic_progress|recent_reading|daily_streak|daily_mission_status|user_xp|pm_learning_v1|pm_exam_state_v1|exam_scratchpad_v1|study_goal_v1))$/.test(key) || /^(the_arich_student_notes_|the_arich_error_bank_|the_arich_error_queue_|arich_student_|arich_recall_)[a-zA-Z0-9_%.-]+$/.test(key));
     }
 
     function backupLocalLearningData() {
@@ -2076,13 +2134,9 @@ function closeTeacherPinModal() {
       reader.onload = () => {
         try {
           const backup = JSON.parse(String(reader.result || ''));
-          if (!backup || backup.format !== 'the-arich-local-backup-v1' || !backup.values || typeof backup.values !== 'object' || Array.isArray(backup.values)) {
-            throw new Error('Format cadangan tidak dikenal.');
-          }
-          const entries = Object.entries(backup.values).filter(([key, value]) => isLearningBackupKey(key) && typeof value === 'string' && value.length <= 2 * 1024 * 1024);
-          if (entries.length === 0 || entries.length > 200) throw new Error('Isi cadangan tidak valid.');
+          const entries = validateBackupEntries(backup);
           if (!confirm('Pulihkan ' + entries.length + ' bagian data? Nilai pada browser ini akan digabung dan bagian dengan kunci sama akan diganti.')) return;
-          entries.forEach(([key, value]) => localStorage.setItem(key, value));
+          restoreEntriesWithRollback(entries);
           localStorage.removeItem('the_arich_gsheet_webhook');
           localStorage.removeItem('the_arich_cloud_webhook');
           location.reload();
